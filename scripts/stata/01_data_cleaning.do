@@ -17,7 +17,8 @@ Purpose:    Main preparation file for the municipality-level analysis:
             sources, reusing 01_'s already-verified wage-interpolation and
             NSZ-import logic, with one change: unemployed_avg now uses the
             NSZ file's "Men unemployed" column (not "Total unemployed"),
-            and unemployment_share's denominator is now male population
+            and unempl_m_perc's (researcher, 2026-12-01: renamed from
+            unemployment_share) denominator is now male population
             aged 15-64 in the district (not total census population --
             population_est is no longer built, per researcher decision
             2026-11-26) -- sourced from the same RZS population-estimates
@@ -574,7 +575,8 @@ preserve
 restore
 
 * 7e. Combine unemployment + male population into one district-year
-*     spine; unemployment_share now divides by male_pop_15_64, not total
+*     spine; unempl_m_perc (researcher, 2026-12-01: renamed from
+*     unemployment_share) now divides by male_pop_15_64, not total
 *     census population -- no population_est is built at all (researcher
 *     decision 2026-11-26: nothing downstream reads it).
 preserve
@@ -584,12 +586,12 @@ preserve
     tab _merge
     drop _merge
 
-    gen double unemployment_share = unemployed_avg / male_pop_15_64
+    gen double unempl_m_perc = unemployed_avg / male_pop_15_64
     tempfile district_year_covariates
     save `district_year_covariates'
 restore
 
-* 7f. Merge onto the main panel: unemployed_avg/unemployment_share by
+* 7f. Merge onto the main panel: unemployed_avg/unempl_m_perc by
 *     (okrug_code, year_conc); wage by (okrug_code, year_conc, month_conc).
 * _merge==2 (using-only) is expected here: district_year_covariates spans
 * every year the raw population file covers (2009-2025), while the panel
@@ -773,7 +775,7 @@ display as text "Done. `total_births_windowed' total births across " %9.0f _N " 
 *     in-memory panel instead of re-reading muni_parity_ethnicity_month.dta.
 * ============================================================
 preserve
-    collapse (sum) births (first) unemployed_avg avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name parity year_conc month_conc)
+    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name parity year_conc month_conc)
 
     quietly summarize births
     assert `total_births_windowed' == r(sum)
@@ -803,7 +805,7 @@ restore
 *     restriction is applied downstream in the analysis scripts).
 * ============================================================
 preserve
-    collapse (sum) births (first) unemployed_avg avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name my_ethn_mother year_conc month_conc)
+    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name my_ethn_mother year_conc month_conc)
 
     quietly summarize births
     assert `total_births_windowed' == r(sum)
@@ -829,7 +831,7 @@ restore
 *     bd/br itself (researcher, 2026-11-26).
 * ============================================================
 preserve
-    collapse (sum) births (first) unemployed_avg avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name year_conc month_conc)
+    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name year_conc month_conc)
 
     quietly summarize births
     assert `total_births_windowed' == r(sum)
