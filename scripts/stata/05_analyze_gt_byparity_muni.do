@@ -108,12 +108,12 @@ foreach p in 1 2 3 4 {
 
     * researcher, 2026-11-27: 2 (trend type) x 2 (outcome) = 4 models,
     * covariates in all four.
-    regress lbd c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+    regress lbd c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_p`p'_lbd_nat
     local models_lbd_nat `models_lbd_nat' gt_p`p'_lbd_nat
 
     regress lbd c.r1_c c.r2_c c.covid_c i.muni_code i.muni_code#c.t ///
-        i.muni_code#c.t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+        i.muni_code#c.t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_p`p'_lbd_muni
     local models_lbd_muni `models_lbd_muni' gt_p`p'_lbd_muni
 
@@ -122,12 +122,12 @@ foreach p in 1 2 3 4 {
     matrix b`p' = e(b)
     local b1_p`p' = b`p'[1,1]
 
-    regress br c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+    regress br c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_p`p'_br_nat
     local models_br_nat `models_br_nat' gt_p`p'_br_nat
 
     regress br c.r1_c c.r2_c c.covid_c i.muni_code i.muni_code#c.t ///
-        i.muni_code#c.t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+        i.muni_code#c.t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_p`p'_br_muni
     local models_br_muni `models_br_muni' gt_p`p'_br_muni
 }

@@ -128,18 +128,18 @@ foreach e of local groups {
 
     * researcher, 2026-11-27: 2 (trend type) x 2 (outcome) = 4 models,
     * covariates in all four.
-    regress lbd c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+    regress lbd c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_`e'_lbd_nat
 
     regress lbd c.r1_c c.r2_c c.covid_c i.muni_code i.muni_code#c.t ///
-        i.muni_code#c.t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+        i.muni_code#c.t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_`e'_lbd_muni
 
-    regress br c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+    regress br c.r1_c c.r2_c c.covid_c i.muni_code t t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_`e'_br_nat
 
     regress br c.r1_c c.r2_c c.covid_c i.muni_code i.muni_code#c.t ///
-        i.muni_code#c.t2 i.calendar_month unemployed_avg avg_net_wage_rsd, vce(cluster muni_code)
+        i.muni_code#c.t2 i.calendar_month unempl_m_perc avg_net_wage_rsd, vce(cluster muni_code)
     eststo gt_`e'_br_muni
 }
 
@@ -153,7 +153,7 @@ esttab gt_Serbian_br_nat gt_Roma_br_nat gt_Serbian_br_muni gt_Roma_br_muni, ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01)
 
-local note_common `"Gonzalez-Trommlerova (2021) design, Section 6.2, by ethnicity group (Serbian/Roma only), MUNICIPALITY grain. Municipalities with zero total births for the group across the full window dropped -- see log for counts. unemployed_avg/avg_net_wage_rsd are the PARENT DISTRICT's values (no municipality-level source exists); included in every column. Cluster-robust SEs (muni_code)."'
+local note_common `"Gonzalez-Trommlerova (2021) design, Section 6.2, by ethnicity group (Serbian/Roma only), MUNICIPALITY grain. Municipalities with zero total births for the group across the full window dropped -- see log for counts. unempl_m_perc/avg_net_wage_rsd are the PARENT DISTRICT's values (no municipality-level source exists); included in every column. Cluster-robust SEs (muni_code)."'
 
 * researcher, 2026-11-20: one table PER OUTCOME. Within each table,
 * trend type is the column split: common (polynomial, non-interacted)
