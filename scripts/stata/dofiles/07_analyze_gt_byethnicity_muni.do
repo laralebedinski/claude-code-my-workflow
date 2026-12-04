@@ -1,5 +1,5 @@
 /*------------------------------------------------------------
-File:       06_analyze_gt_byethnicity_muni.do
+File:       07_analyze_gt_byethnicity_muni.do
 Purpose:    Municipality-grain analogue of the archived district-level
             07_analyze_gt_byethnicity.do -- Gonzalez-Trommlerova
             design, p = ethnic group, at MUNICIPALITY resolution
@@ -40,10 +40,12 @@ Purpose:    Municipality-grain analogue of the archived district-level
             is also dropped (01_'s lnbr column was removed; only
             lb/br remain). `lb` itself is then renamed to `lbd` for
             clarity against `bd`.
-Inputs:     scripts/stata/_outputs/muni_ethnicity_month.dta
-Outputs:    scripts/stata/_outputs/tab_gt_byethnicity_muni_lbd.tex (lbd, 4 cols: common Serbian/Roma, muni Serbian/Roma)
-            scripts/stata/_outputs/tab_gt_byethnicity_muni_br.tex (br, 4 cols: common Serbian/Roma, muni Serbian/Roma)
-            scripts/stata/_outputs/06_log.smcl
+researcher, 2026-12-02: renamed from 06_ (shifted by the new 05_
+            development-level heterogeneity script's insertion).
+Inputs:     scripts/stata/data_out/muni_ethnicity_month.dta
+Outputs:    scripts/stata/tables/tab_gt_byethnicity_muni_lbd.tex (lbd, 4 cols: common Serbian/Roma, muni Serbian/Roma)
+            scripts/stata/tables/tab_gt_byethnicity_muni_br.tex (br, 4 cols: common Serbian/Roma, muni Serbian/Roma)
+            scripts/stata/logs/07_log.smcl
 Run order:  After 01_data_cleaning.do
 ------------------------------------------------------------*/
 
@@ -54,10 +56,12 @@ set seed 12345
 set sortseed 12345
 cap log close
 cap log close _all
-capture mkdir "scripts/stata/_outputs"
-log using "scripts/stata/_outputs/06_log.smcl", replace
+capture mkdir "scripts/stata/data_out"
+capture mkdir "scripts/stata/logs"
+capture mkdir "scripts/stata/tables"
+log using "scripts/stata/logs/07_log.smcl", replace
 
-capture confirm file "scripts/stata/_outputs/muni_ethnicity_month.dta"
+capture confirm file "scripts/stata/data_out/muni_ethnicity_month.dta"
 if _rc {
     display as error "muni_ethnicity_month.dta not found -- run 01_data_cleaning.do first."
     log close
@@ -72,7 +76,7 @@ foreach e of local groups {
     display as text "Ethnicity group: `e'"
     display as text "================================================"
 
-    use "scripts/stata/_outputs/muni_ethnicity_month.dta", clear
+    use "scripts/stata/data_out/muni_ethnicity_month.dta", clear
     keep if my_ethn_mother == "`e'"
 
     * ------------------------------------------------------------
@@ -159,7 +163,7 @@ local note_common `"Gonzalez-Trommlerova (2021) design, Section 6.2, by ethnicit
 * trend type is the column split: common (polynomial, non-interacted)
 * trend first (2 cols: Serbian, Roma), municipality-specific trend
 * second (2 cols) -- 4 columns total per table.
-esttab gt_Serbian_lbd_nat gt_Roma_lbd_nat gt_Serbian_lbd_muni gt_Roma_lbd_muni using "scripts/stata/_outputs/tab_gt_byethnicity_muni_lbd.tex", replace ///
+esttab gt_Serbian_lbd_nat gt_Roma_lbd_nat gt_Serbian_lbd_muni gt_Roma_lbd_muni using "scripts/stata/tables/tab_gt_byethnicity_muni_lbd.tex", replace ///
     booktabs label se(3) b(3) ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01) ///
@@ -167,7 +171,7 @@ esttab gt_Serbian_lbd_nat gt_Roma_lbd_nat gt_Serbian_lbd_muni gt_Roma_lbd_muni u
     mtitles("Common: Serbian" "Common: Roma" "Muni: Serbian" "Muni: Roma") ///
     nonotes addnote("`note_common'" "Outcome: lbd = ln(births per day), zero cells: log(0.01) (G&T convention). Cols 1-2: common quadratic trend, NOT municipality-interacted. Cols 3-4: municipality-specific quadratic trend.")
 
-esttab gt_Serbian_br_nat gt_Roma_br_nat gt_Serbian_br_muni gt_Roma_br_muni using "scripts/stata/_outputs/tab_gt_byethnicity_muni_br.tex", replace ///
+esttab gt_Serbian_br_nat gt_Roma_br_nat gt_Serbian_br_muni gt_Roma_br_muni using "scripts/stata/tables/tab_gt_byethnicity_muni_br.tex", replace ///
     booktabs label se(3) b(3) ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01) ///

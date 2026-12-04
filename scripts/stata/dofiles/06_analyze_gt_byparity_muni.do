@@ -1,5 +1,5 @@
 /*------------------------------------------------------------
-File:       05_analyze_gt_byparity_muni.do
+File:       06_analyze_gt_byparity_muni.do
 Purpose:    Municipality-grain analogue of the archived district-level
             06_analyze_gt_byparity.do -- Gonzalez-Trommlerova design,
             p = parity 1/2/3/4+, at MUNICIPALITY resolution (researcher,
@@ -30,10 +30,12 @@ Purpose:    Municipality-grain analogue of the archived district-level
             is also dropped (01_'s lnbr column was removed; only
             lb/br remain). `lb` itself is then renamed to `lbd` for
             clarity against `bd`.
-Inputs:     scripts/stata/_outputs/muni_parity_month.dta
-Outputs:    scripts/stata/_outputs/tab_gt_byparity_muni_lbd.tex (lbd, 8 cols: common P1-4, muni P1-4)
-            scripts/stata/_outputs/tab_gt_byparity_muni_br.tex (br, 8 cols: common P1-4, muni P1-4)
-            scripts/stata/_outputs/05_log.smcl
+researcher, 2026-12-02: renamed from 05_ -- 05_ now holds the new
+            development-level (developed/underdev) heterogeneity script.
+Inputs:     scripts/stata/data_out/muni_parity_month.dta
+Outputs:    scripts/stata/tables/tab_gt_byparity_muni_lbd.tex (lbd, 8 cols: common P1-4, muni P1-4)
+            scripts/stata/tables/tab_gt_byparity_muni_br.tex (br, 8 cols: common P1-4, muni P1-4)
+            scripts/stata/logs/06_log.smcl
 Run order:  After 01_data_cleaning.do
 ------------------------------------------------------------*/
 
@@ -44,10 +46,12 @@ set seed 12345
 set sortseed 12345
 cap log close
 cap log close _all
-capture mkdir "scripts/stata/_outputs"
-log using "scripts/stata/_outputs/05_log.smcl", replace
+capture mkdir "scripts/stata/data_out"
+capture mkdir "scripts/stata/logs"
+capture mkdir "scripts/stata/tables"
+log using "scripts/stata/logs/06_log.smcl", replace
 
-capture confirm file "scripts/stata/_outputs/muni_parity_month.dta"
+capture confirm file "scripts/stata/data_out/muni_parity_month.dta"
 if _rc {
     display as error "muni_parity_month.dta not found -- run 01_data_cleaning.do first."
     log close
@@ -58,7 +62,7 @@ if _rc {
 * cross-check below.
 * ============================================================
 preserve
-    use "scripts/stata/_outputs/muni_parity_month.dta", clear
+    use "scripts/stata/data_out/muni_parity_month.dta", clear
     keep if conc_ym < ym(2018,1)
     collapse (sum) births, by(parity)
     egen double tot = total(births)
@@ -82,7 +86,7 @@ foreach p in 1 2 3 4 {
     display as text "Parity `p'"
     display as text "================================================"
 
-    use "scripts/stata/_outputs/muni_parity_month.dta", clear
+    use "scripts/stata/data_out/muni_parity_month.dta", clear
     keep if parity == `p'
 
     display as text "===== Zero-cell check: municipalities x months with N_mc = 0 ====="
@@ -165,7 +169,7 @@ esttab `models_br_nat' `models_br_muni', ///
 * trend type is the column split: common (polynomial, non-interacted)
 * trend first (4 cols, P1-4), municipality-specific trend second
 * (4 cols, P1-4) -- 8 columns total per table.
-esttab `models_lbd_nat' `models_lbd_muni' using "scripts/stata/_outputs/tab_gt_byparity_muni_lbd.tex", replace ///
+esttab `models_lbd_nat' `models_lbd_muni' using "scripts/stata/tables/tab_gt_byparity_muni_lbd.tex", replace ///
     booktabs label se(3) b(3) ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01) ///
@@ -173,7 +177,7 @@ esttab `models_lbd_nat' `models_lbd_muni' using "scripts/stata/_outputs/tab_gt_b
     mtitles("Common P1" "Common P2" "Common P3" "Common P4+" "Muni P1" "Muni P2" "Muni P3" "Muni P4+") ///
     nonotes addnote("Outcome: lbd = ln(births per day), zero cells: log(0.01) (G&T convention). Cols 1-4: common quadratic trend, NOT municipality-interacted. Cols 5-8: municipality-specific quadratic trend.")
 
-esttab `models_br_nat' `models_br_muni' using "scripts/stata/_outputs/tab_gt_byparity_muni_br.tex", replace ///
+esttab `models_br_nat' `models_br_muni' using "scripts/stata/tables/tab_gt_byparity_muni_br.tex", replace ///
     booktabs label se(3) b(3) ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01) ///
