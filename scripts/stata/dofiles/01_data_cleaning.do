@@ -63,17 +63,24 @@ Purpose:    Main preparation file for the municipality-level analysis:
             extrapolation (`epolate`) for the handful of months
             (April-June 2009) that fall before the first available
             July anchor.
+            researcher, 2026-12-02: added municipality development
+            level from the 2014 classification (Step 8c) --
+            `grupa_razvijenosti` (group 1-5) plus two dummies,
+            `developed` (1 if group 1-2, 0 if group 3-5) and
+            `underdev` (1 if group 4, 0 otherwise). Municipality-level
+            constant, carried through Steps 10-12's (first) lists.
 Inputs:     data/raw/births_by_muni_month_red.csv
             data/clean/muni_to_okrug_crosswalk.csv
             data/raw/average_net_wages_by_district_2011_2024.xlsx
             data/raw/NSZ_unemployment_by_district_monthly_2010_2026.xlsx
             data/raw/population estimations 2009-2025.xls
-Outputs:    scripts/stata/_outputs/muni_parity_ethnicity_month.dta
-            scripts/stata/_outputs/muni_parity_month.dta (pooled over ethnicity)
-            scripts/stata/_outputs/muni_ethnicity_month.dta (pooled over parity)
-            scripts/stata/_outputs/muni_month.dta (pooled over parity AND ethnicity)
-            scripts/stata/_outputs/population_flat.dta (intermediate)
-            scripts/stata/_outputs/m01_log.smcl
+            data/raw/razvijenost_opstina_2014.xlsx
+Outputs:    scripts/stata/data_out/muni_parity_ethnicity_month.dta
+            scripts/stata/data_out/muni_parity_month.dta (pooled over ethnicity)
+            scripts/stata/data_out/muni_ethnicity_month.dta (pooled over parity)
+            scripts/stata/data_out/muni_month.dta (pooled over parity AND ethnicity)
+            scripts/stata/data_out/population_flat.dta (intermediate)
+            scripts/stata/logs/m01_log.smcl
 Run order:  Standalone (first and only script needed before
             m02_/m03_/m04_)
 ------------------------------------------------------------*/
@@ -86,13 +93,15 @@ set sortseed 12345
 cap log close
 cap log close _all
 cap cd "/Users/laralebedinski/Library/CloudStorage/Dropbox/research/AI/my-project/"
-capture mkdir "scripts/stata/_outputs"
-log using "scripts/stata/_outputs/m01_log.smcl", replace
+capture mkdir "scripts/stata/data_out"
+capture mkdir "scripts/stata/logs"
+log using "scripts/stata/logs/m01_log.smcl", replace
 
 foreach f in "data/raw/births_by_muni_month_red.csv" "data/clean/muni_to_okrug_crosswalk.csv" ///
              "data/raw/average_net_wages_by_district_2011_2024.xlsx" ///
              "data/raw/NSZ_unemployment_by_district_monthly_2010_2026.xlsx" ///
-             "data/raw/population estimations 2009-2025.xls" {
+             "data/raw/population estimations 2009-2025.xls" ///
+             "data/raw/razvijenost_opstina_2014.xlsx" {
     capture confirm file "`f'"
     if _rc {
         display as error "`f' not found."
@@ -506,7 +515,7 @@ preserve
     destring population_str, generate(population) force
     drop population_str
     compress
-    save "scripts/stata/_outputs/population_flat.dta", replace
+    save "scripts/stata/data_out/population_flat.dta", replace
 
     display as result "Parsed " _N " (territory x age_group x year x sex) rows."
     quietly levelsof territory, local(nterr)
@@ -557,7 +566,7 @@ restore
 * (merge keep(3) drops every municipality row and the 4 coarser
 * "region" (NUTS-2) rows automatically).
 preserve
-    use "scripts/stata/_outputs/population_flat.dta", clear
+    use "scripts/stata/data_out/population_flat.dta", clear
     keep if sex == "M"
     keep if age_group == "15–19" | age_group == "20–24" | age_group == "25–29" ///
         | age_group == "30–34" | age_group == "35–39" | age_group == "40–44" ///
@@ -637,7 +646,7 @@ display as text "Rows with missing male_pop_15_64: " r(N) " (expect 0)."
 
 * Step 8(i): collapse to women 15-49 per territory-year.
 preserve
-    use "scripts/stata/_outputs/population_flat.dta", clear
+    use "scripts/stata/data_out/population_flat.dta", clear
     keep if sex == "F"
     keep if inlist(age_group, "15–19", "20–24", "25–29", "30–34", "35–39", "40–44", "45–49")
 
@@ -758,6 +767,58 @@ display as text "Rows with missing women_15_49 after July-anchored linear interp
 drop women_15_49_annual t_ym
 
 * ============================================================
+* 8c. Municipality development level (grupa razvijenosti), from the
+*     2014 classification (Uredba o utvrđivanju jedinstvene liste
+*     razvijenosti regiona i JLS za 2014. godinu). Municipality-level
+*     constant (does not vary by time/parity/ethnicity) -- merged
+*     once here and carried through every later collapse via their
+*     (first) lists, same as the other muni-level covariates.
+*     researcher, 2026-12-02: developed = 1 if group 1-2, 0 if group
+*     3-5; underdev = 1 if group 4, 0 otherwise. Only the group
+*     itself and these two dummies are added -- no other columns
+*     from this source (researcher's explicit scope).
+* ============================================================
+preserve
+    import excel "data/raw/razvijenost_opstina_2014.xlsx", cellrange(A4) firstrow clear
+    keep Matičnibrojopštinegrada Gruparazvijenosti Opštinagrad
+    rename Matičnibrojopštinegrada muni_code_str
+    rename Gruparazvijenosti grupa_razvijenosti
+    rename Opštinagrad opstina_naziv
+    destring muni_code_str, gen(muni_code) force
+    drop if missing(muni_code)
+    drop muni_code_str
+
+    * Novi Sad: this source codes it 89010; the project's crosswalk
+    * carries it under two codes (80519 current, 80284 legacy
+    * pre-2006 recode -- both already appear in the estimation panel,
+    * per muni_to_okrug_crosswalk.csv's own comment). Map the single
+    * razvijenost row onto both.
+    replace muni_code = 80519 if muni_code == 89010 & opstina_naziv == "Novi Sad"
+    expand 2 if muni_code == 80519
+    bysort muni_code: replace muni_code = 80284 if muni_code == 80519 & _n == 2
+
+    * Drop the 5 city-level aggregate rows (Beograd, Niš, Požarevac,
+    * Vranje, Užice) -- each city's real (sub-)municipalities already
+    * have their own rows, so keeping the aggregate would double
+    * count. The source file's own footnote flags exactly this.
+    drop if inlist(muni_code, 79014, 79022, 79049, 79057, 79065)
+
+    isid muni_code
+    keep muni_code grupa_razvijenosti
+    tempfile razvijenost
+    save `razvijenost'
+restore
+
+merge m:1 muni_code using `razvijenost'
+count if _merge != 3
+display as text "Rows with no development-group match: " r(N) " (expect 0)."
+assert _merge == 3
+drop _merge
+
+gen byte developed = cond(missing(grupa_razvijenosti), ., inlist(grupa_razvijenosti, 1, 2))
+gen byte underdev  = cond(missing(grupa_razvijenosti), ., grupa_razvijenosti == 4)
+
+* ============================================================
 * 9. Outcomes: bd (births/day), br (bd per 100,000 women 15-49), at
 *    this script's own grain (muni x parity x ethnicity x
 *    conception-month) -- births is not yet summed across any
@@ -765,7 +826,7 @@ drop women_15_49_annual t_ym
 * ============================================================
 gen_bd_br ""
 
-save "scripts/stata/_outputs/muni_parity_ethnicity_month.dta", replace
+save "scripts/stata/data_out/muni_parity_ethnicity_month.dta", replace
 
 display as text "Done. `total_births_windowed' total births across " %9.0f _N " municipality x parity x ethnicity x conception-month cells."
 
@@ -775,7 +836,7 @@ display as text "Done. `total_births_windowed' total births across " %9.0f _N " 
 *     in-memory panel instead of re-reading muni_parity_ethnicity_month.dta.
 * ============================================================
 preserve
-    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name parity year_conc month_conc)
+    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49 grupa_razvijenosti developed underdev, by(muni_code okrug_code okrug_name parity year_conc month_conc)
 
     quietly summarize births
     assert `total_births_windowed' == r(sum)
@@ -795,7 +856,7 @@ preserve
     gen byte parity3 = (parity == 3)
     gen byte parity4 = (parity == 4)
 
-    save "scripts/stata/_outputs/muni_parity_month.dta", replace
+    save "scripts/stata/data_out/muni_parity_month.dta", replace
     display as text "Done. " %9.0f _N " municipality x parity x conception-month cells."
 restore
 
@@ -805,7 +866,7 @@ restore
 *     restriction is applied downstream in the analysis scripts).
 * ============================================================
 preserve
-    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name my_ethn_mother year_conc month_conc)
+    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49 grupa_razvijenosti developed underdev, by(muni_code okrug_code okrug_name my_ethn_mother year_conc month_conc)
 
     quietly summarize births
     assert `total_births_windowed' == r(sum)
@@ -820,7 +881,7 @@ preserve
     gen byte covid_c = inrange(conc_ym, ym(2020,3), ym(2021,3))
     gen int calendar_month = month_conc
 
-    save "scripts/stata/_outputs/muni_ethnicity_month.dta", replace
+    save "scripts/stata/data_out/muni_ethnicity_month.dta", replace
     display as text "Done. " %9.0f _N " municipality x ethnicity x conception-month cells."
 restore
 
@@ -831,7 +892,7 @@ restore
 *     bd/br itself (researcher, 2026-11-26).
 * ============================================================
 preserve
-    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49, by(muni_code okrug_code okrug_name year_conc month_conc)
+    collapse (sum) births (first) unemployed_avg unempl_m_perc avg_net_wage_rsd women_15_49 grupa_razvijenosti developed underdev, by(muni_code okrug_code okrug_name year_conc month_conc)
 
     quietly summarize births
     assert `total_births_windowed' == r(sum)
@@ -846,7 +907,7 @@ preserve
 
     gen_bd_br "pooled parity and ethnicity"
 
-    save "scripts/stata/_outputs/muni_month.dta", replace
+    save "scripts/stata/data_out/muni_month.dta", replace
     display as text "Done. " %9.0f _N " municipality x conception-month cells."
 restore
 

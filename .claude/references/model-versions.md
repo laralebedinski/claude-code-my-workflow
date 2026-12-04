@@ -2,8 +2,8 @@
 
 # Current Model Versions (single source of truth)
 
-**Last verified against Anthropic docs:** 2026-08-21  
-**Expires:** 2026-10-20 (60 days) — after this date the currency gate fails until re-verified.
+**Last verified against Anthropic docs:** 2026-12-04  
+**Expires:** 2027-02-02 (60 days) — after this date the currency gate fails until re-verified.
 
 This file is the **one place** that names current Claude model point versions. Everything else in the template should either refer to tiers abstractly ("newest Opus", "the Haiku tier") or point here. `scripts/check-model-versions.sh` flags any **superseded** version that is presented as **current** in the template's user-facing surfaces.
 

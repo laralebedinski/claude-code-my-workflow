@@ -5,7 +5,7 @@ Purpose:    Import the abortions raw data (Sheet1, A1:O15 -- the full
             against abortions by choice (abort_choice) over time.
 Inputs:     data/raw/abortions.xlsx
 Outputs:    Figures/fig_vol_abortions.pdf / .png
-            scripts/stata/_outputs/00_log.smcl
+            scripts/stata/logs/00_log.smcl
 Run order:  Standalone
 ------------------------------------------------------------*/
 
@@ -16,8 +16,9 @@ set seed 12345
 set sortseed 12345
 cap log close
 cap log close _all
-capture mkdir "scripts/stata/_outputs"
-log using "scripts/stata/_outputs/00_log.smcl", replace
+capture mkdir "scripts/stata/data_out"
+capture mkdir "scripts/stata/logs"
+log using "scripts/stata/logs/00_log.smcl", replace
 
 capture confirm file "data/raw/abortions.xlsx"
 if _rc {

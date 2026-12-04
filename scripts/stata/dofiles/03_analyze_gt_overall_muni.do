@@ -51,12 +51,12 @@ Purpose:    Municipality-grain analogue of the archived district-level
             matching the unweighted regressions. The br table also
             reports the three means. New output:
             tab_gt_overall_muni_pct.tex.
-Inputs:     scripts/stata/_outputs/muni_month.dta
-Outputs:    scripts/stata/_outputs/tab_gt_overall_muni_lbd.tex (lbd, 2 cols: common, muni trend)
-            scripts/stata/_outputs/tab_gt_overall_muni_br.tex (br, 2 cols: common, muni trend; + pre-reform means)
-            scripts/stata/_outputs/tab_gt_overall_muni.tex (lbd + br side by side, levels, 4 cols)
-            scripts/stata/_outputs/tab_gt_overall_muni_pct.tex (all 4 models as % effects)
-            scripts/stata/_outputs/04_log.smcl
+Inputs:     scripts/stata/data_out/muni_month.dta
+Outputs:    scripts/stata/tables/tab_gt_overall_muni_lbd.tex (lbd, 2 cols: common, muni trend)
+            scripts/stata/tables/tab_gt_overall_muni_br.tex (br, 2 cols: common, muni trend; + pre-reform means)
+            scripts/stata/tables/tab_gt_overall_muni.tex (lbd + br side by side, levels, 4 cols)
+            scripts/stata/tables/tab_gt_overall_muni_pct.tex (all 4 models as % effects)
+            scripts/stata/logs/04_log.smcl
 Run order:  After 01_data_cleaning.do
 ------------------------------------------------------------*/
 
@@ -67,10 +67,12 @@ set seed 12345
 set sortseed 12345
 cap log close
 cap log close _all
-capture mkdir "scripts/stata/_outputs"
-log using "scripts/stata/_outputs/04_log.smcl", replace
+capture mkdir "scripts/stata/data_out"
+capture mkdir "scripts/stata/logs"
+capture mkdir "scripts/stata/tables"
+log using "scripts/stata/logs/04_log.smcl", replace
 
-capture confirm file "scripts/stata/_outputs/muni_month.dta"
+capture confirm file "scripts/stata/data_out/muni_month.dta"
 if _rc {
     display as error "muni_month.dta not found -- run 01_data_cleaning.do first."
     log close
@@ -83,7 +85,7 @@ if _rc {
 * built at this exact grain -- no re-collapsing or recomputation
 * needed here.
 * ============================================================
-use "scripts/stata/_outputs/muni_month.dta", clear
+use "scripts/stata/data_out/muni_month.dta", clear
 quietly summarize births
 display as text "Total births in muni_month.dta: " r(sum)
 
@@ -200,7 +202,7 @@ esttab gt_overall_lbd_nat gt_overall_lbd_muni gt_overall_br_nat gt_overall_br_mu
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01)
 
-esttab gt_overall_lbd_nat gt_overall_lbd_muni using "scripts/stata/_outputs/tab_gt_overall_muni_lbd.tex", replace ///
+esttab gt_overall_lbd_nat gt_overall_lbd_muni using "scripts/stata/tables/tab_gt_overall_muni_lbd.tex", replace ///
     booktabs label se(3) b(3) ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01) ///
@@ -208,7 +210,7 @@ esttab gt_overall_lbd_nat gt_overall_lbd_muni using "scripts/stata/_outputs/tab_
     mtitles("Common trend" "Muni-specific trend") ///
     nonotes addnote("Outcome: lbd = ln(births per day), zero cells: log(0.01) (G&T convention). Col 1: common quadratic trend, NOT municipality-interacted. Col 2: municipality-specific quadratic trend.")
 
-esttab gt_overall_br_nat gt_overall_br_muni using "scripts/stata/_outputs/tab_gt_overall_muni_br.tex", replace ///
+esttab gt_overall_br_nat gt_overall_br_muni using "scripts/stata/tables/tab_gt_overall_muni_br.tex", replace ///
     booktabs label se(3) b(3) ///
     keep(r1_c r2_c covid_c) ///
     star(* 0.10 ** 0.05 *** 0.01) ///
@@ -218,7 +220,7 @@ esttab gt_overall_br_nat gt_overall_br_muni using "scripts/stata/_outputs/tab_gt
     nonotes addnote("Outcome: br = births per day / women_15_49 * 100,000 (raw). Col 1: common quadratic trend, NOT municipality-interacted. Col 2: municipality-specific quadratic trend.")
 
 esttab gt_overall_lbd_nat gt_overall_lbd_muni gt_overall_br_nat gt_overall_br_muni ///
-    using "scripts/stata/_outputs/tab_gt_overall_muni.tex", replace ///
+    using "scripts/stata/tables/tab_gt_overall_muni.tex", replace ///
     booktabs se(2) b(2) star(* 0.10 ** 0.05 *** 0.01) ///
     keep(r1_c r2_c covid_c) ///
     mtitles("Common trend" "Muni-specific trend" "Common trend" "Muni-specific trend") ///
@@ -228,7 +230,7 @@ esttab gt_overall_lbd_nat gt_overall_lbd_muni gt_overall_br_nat gt_overall_br_mu
 	
 	
 esttab gt_overall_lbd_nat_pct gt_overall_lbd_muni_pct gt_overall_br_nat_pct gt_overall_br_muni_pct ///
-    using "scripts/stata/_outputs/tab_gt_overall_muni_pct.tex", replace ///
+    using "scripts/stata/tables/tab_gt_overall_muni_pct.tex", replace ///
     booktabs se(2) b(2) star(* 0.10 ** 0.05 *** 0.01) ///
     mgroups("ln(births per day)" "Birth rate (levels)", pattern(1 0 1 0) ///
         prefix(\multicolumn{@span}{c}{) suffix(}) span erepeat(\cmidrule(lr){@span})) ///

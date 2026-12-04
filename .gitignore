@@ -82,6 +82,17 @@ quality_reports/diagnoses/*
 # R analysis outputs (generated artifacts; keep scripts, ignore outputs)
 scripts/R/_outputs/
 
+# Stata artifacts (generated logs/outputs; keep .do scripts)
+*.smcl
+scripts/stata/data_out/
+scripts/stata/logs/
+scripts/stata/tables/
+scripts/stata/graphs/
+
+# Raw / restricted data — never commit (see .claude/rules/confidential-data.md)
+data/raw/
+data/restricted/
+
 # Output artifacts — uncomment lines below based on your preference
 # *.rds
 # output/**/*.rds
